@@ -226,6 +226,7 @@
       <p class="small muted">{% trans trimmed %}Your files stay where they are.{% endtrans %}</p>
       <details class="more"><summary>{% trans trimmed %}Delete downloaded videos{% endtrans %}</summary>
         <p class="small">{% trans trimmed %}This deletes the videos inPace downloaded for this course, to free space. Videos in your own folders are never touched.{% endtrans %}</p>
+        {% if shared_dl %}<p class="small dl-shared">{{ icon('alert', 16) }} {{ T('Some of these videos are also used by {courses}. Those are kept for that course.', courses=shared_dl|join(', ')) }}</p>{% endif %}
         <form method="post" action="/courses/{{ j.course_id }}/offline/forget"><button class="btn danger-solid" name="delete" value="1">{% trans trimmed %}Delete them{% endtrans %}</button></form>
       </details></details>
     {% endif %}

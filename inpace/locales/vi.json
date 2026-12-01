@@ -2313,5 +2313,10 @@
  "Everything from the library is up to date.": "Mọi thứ từ thư viện đều đã mới nhất.",
  "Some courses weren't updated:": "Một số khóa học chưa được cập nhật:",
  "Added: open My courses": "Đã thêm: mở Khóa học của tôi",
- "Report a problem with this course": "Báo cáo sự cố với khóa học này"
+ "Report a problem with this course": "Báo cáo sự cố với khóa học này",
+ "{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.": "{n} video trong số này cũng được {courses} dùng. Xóa ở đây vẫn giữ chúng cho khóa học đó.",
+ "also in {courses}": "cũng có trong {courses}",
+ "Some of these videos are also used by {courses}. Those are kept for that course.": "Một số video này cũng được {courses} dùng. Các video đó được giữ cho khóa học đó.",
+ "{n} videos were kept, because another course uses them too.": "Đã giữ {n} video vì một khóa học khác cũng dùng chúng.",
+ "This course plays it from YouTube again. The file is kept, because another course uses it too.": "Khóa học này sẽ phát lại từ YouTube. Tệp được giữ vì một khóa học khác cũng dùng nó."
 }

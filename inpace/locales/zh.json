@@ -2313,5 +2313,10 @@
  "Everything from the library is up to date.": "课程库中的一切都是最新的。",
  "Some courses weren't updated:": "有些课程没有更新：",
  "Added: open My courses": "已添加：打开我的课程",
- "Report a problem with this course": "报告此课程的问题"
+ "Report a problem with this course": "报告此课程的问题",
+ "{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.": "其中 {n} 个视频也被 {courses} 使用。在这里删除会为那个课程保留它们。",
+ "also in {courses}": "也在 {courses} 中",
+ "Some of these videos are also used by {courses}. Those are kept for that course.": "其中一些视频也被 {courses} 使用。它们会为那个课程保留。",
+ "{n} videos were kept, because another course uses them too.": "保留了 {n} 个视频，因为另一个课程也在使用它们。",
+ "This course plays it from YouTube again. The file is kept, because another course uses it too.": "这个课程会重新从 YouTube 播放。文件已保留，因为另一个课程也在使用它。"
 }

@@ -2313,5 +2313,10 @@
  "Everything from the library is up to date.": "ライブラリのものはすべて最新です。",
  "Some courses weren't updated:": "更新できなかったコースがあります:",
  "Added: open My courses": "追加済み: マイコースを開く",
- "Report a problem with this course": "このコースの問題を報告"
+ "Report a problem with this course": "このコースの問題を報告",
+ "{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.": "このうち{n}本の動画は{courses}でも使われています。ここで削除しても、そのコースのために残ります。",
+ "also in {courses}": "{courses}でも使用",
+ "Some of these videos are also used by {courses}. Those are kept for that course.": "これらの動画の一部は{courses}でも使われています。それらはそのコースのために残ります。",
+ "{n} videos were kept, because another course uses them too.": "ほかのコースでも使われているため、{n}本の動画を残しました。",
+ "This course plays it from YouTube again. The file is kept, because another course uses it too.": "このコースではYouTubeから再生します。ほかのコースでも使われているため、ファイルは残します。"
 }

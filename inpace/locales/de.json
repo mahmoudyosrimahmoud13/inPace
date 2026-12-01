@@ -2313,5 +2313,10 @@
  "Everything from the library is up to date.": "Alles aus der Bibliothek ist aktuell.",
  "Some courses weren't updated:": "Einige Kurse wurden nicht aktualisiert:",
  "Added: open My courses": "Hinzugefügt: Meine Kurse öffnen",
- "Report a problem with this course": "Ein Problem mit diesem Kurs melden"
+ "Report a problem with this course": "Ein Problem mit diesem Kurs melden",
+ "{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.": "{n} dieser Videos nutzt auch {courses}. Wenn du sie hier löschst, bleiben sie für diesen Kurs erhalten.",
+ "also in {courses}": "auch in {courses}",
+ "Some of these videos are also used by {courses}. Those are kept for that course.": "Einige dieser Videos nutzt auch {courses}. Diese bleiben für diesen Kurs erhalten.",
+ "{n} videos were kept, because another course uses them too.": "{n} Videos wurden behalten, weil ein anderer Kurs sie auch nutzt.",
+ "This course plays it from YouTube again. The file is kept, because another course uses it too.": "Dieser Kurs spielt es wieder von YouTube ab. Die Datei bleibt, weil ein anderer Kurs sie auch nutzt."
 }

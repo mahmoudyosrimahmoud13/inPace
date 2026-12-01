@@ -61,6 +61,7 @@
         <h3 dir="auto" style="margin:0">{{ d.course.title }}</h3>
         <p class="small muted" style="margin:.2rem 0 0">{{ T('{a} of {b} videos', a=d.count, b=d.total) }} · {{ nice_size(d.size) }}</p>
         <p class="small muted dl-path" dir="ltr">{{ d.folder }}</p>
+        {% if d.shared %}<p class="small dl-shared">{{ icon('alert', 16) }} {{ T('{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.', n=d.shared_n, courses=d.shared|join(', ')) }}</p>{% endif %}
       </div>
       <div class="row wrap">
         <a class="btn small" href="/courses/{{ d.course.id }}/go">{% trans trimmed %}Open the course{% endtrans %}</a>
@@ -72,7 +73,7 @@
       <summary class="small">{{ T('Show the {n} videos', n=d.count) }}</summary>
       <ul>
         {% for f in d.files %}
-        <li><span class="grow" dir="auto">{{ f.title }}</span><span class="small muted">{{ nice_size(f.size) }}</span>
+        <li><span class="grow" dir="auto">{{ f.title }}{% if f.shared %} <span class="small muted">· {{ T('also in {courses}', courses=f.shared|join(', ')) }}</span>{% endif %}</span><span class="small muted">{{ nice_size(f.size) }}</span>
           <form method="post" action="/downloads/delete-file/{{ d.course.id }}"><input type="hidden" name="video" value="{{ f.id }}">
             <button class="btn icon-btn small" aria-label="{{ _('Delete') }}" title="{{ _('Delete') }}">{{ icon('x', 16) }}</button></form></li>
         {% endfor %}

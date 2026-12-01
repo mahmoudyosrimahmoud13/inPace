@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.38.4
+
+- **A video in two courses is downloaded once.** The English and Arabic copies of a course, or roadmap courses that share a video, each downloaded their own copy before. Now a course uses the file another course already has.
+- **Deleting a course's videos never deletes a file another course still uses.** The file stays for that course (and moves to that course's folder if it was in the deleted one's), and the message says how many were kept. The Downloads page marks shared videos ("also in …") and warns before you delete; so does the course page. Deleting a whole course keeps its shared videos for the other course too.
+- **Videos copied from another device are picked up.** inPace names its downloads "<title> [<video id>].mp4". Put the course's folder from the other device in the same place (Downloads/inPace/<course>), press Download, and inPace uses the files that are already there instead of downloading them again.
+
 ## v1.38.3
 
 - **Fixed "inPace could not start: inPace took too long to start".** inPace's Python runs inside the app, and Android often keeps the app running in the background after you leave it with Back. Opening inPace again then tried to start a second Python inside the same app, which can never work: after two minutes the app gave up with this message, and "Try again" did the same thing again. Now it notices the Python that's already running and uses it, so opening inPace again is almost instant.

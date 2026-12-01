@@ -2652,6 +2652,8 @@ html.in-pip .pip-video .yt-subs { bottom: .5rem; font-size: .9rem; }
 .dl-pick label { display: grid; gap: .3rem; font-weight: 600; }
 .dl-have { margin-block-end: .8rem; }
 .dl-path { margin: .2rem 0 0; overflow-wrap: anywhere; font-family: var(--mono); font-size: .78rem; }
+.dl-shared { margin: .35rem 0 0; display: flex; gap: .35rem; align-items: flex-start; color: var(--ink); }
+.dl-shared svg { flex: none; margin-block-start: .1rem; color: var(--warn); }
 .dl-files summary { cursor: pointer; margin-block-start: .6rem; }
 .dl-files ul { list-style: none; padding: 0; margin: .4rem 0 0; }
 .dl-files li { display: flex; align-items: center; gap: .6rem; padding: .3rem 0; border-bottom: 1px solid var(--hair); }

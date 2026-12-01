@@ -2313,5 +2313,10 @@
  "Everything from the library is up to date.": "लाइब्रेरी की हर चीज़ अप-टू-डेट है।",
  "Some courses weren't updated:": "कुछ कोर्स अपडेट नहीं हुए:",
  "Added: open My courses": "जोड़ा गया: मेरे कोर्स खोलें",
- "Report a problem with this course": "इस कोर्स में समस्या की रिपोर्ट करें"
+ "Report a problem with this course": "इस कोर्स में समस्या की रिपोर्ट करें",
+ "{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.": "इनमें से {n} वीडियो {courses} भी इस्तेमाल करता है। यहाँ से हटाने पर वे उस कोर्स के लिए बने रहेंगे।",
+ "also in {courses}": "{courses} में भी",
+ "Some of these videos are also used by {courses}. Those are kept for that course.": "इनमें से कुछ वीडियो {courses} भी इस्तेमाल करता है। वे उस कोर्स के लिए बने रहेंगे।",
+ "{n} videos were kept, because another course uses them too.": "{n} वीडियो रखे गए, क्योंकि कोई दूसरा कोर्स भी उन्हें इस्तेमाल करता है।",
+ "This course plays it from YouTube again. The file is kept, because another course uses it too.": "यह कोर्स इसे फिर से YouTube से चलाएगा। फ़ाइल रखी गई है, क्योंकि कोई दूसरा कोर्स भी इसे इस्तेमाल करता है।"
 }

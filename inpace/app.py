@@ -2828,6 +2828,13 @@ def create_app(vault: Vault) -> Starlette:
             return go("/downloads", ok="Downloading again." if started else "Nothing to download.")
         return go("/downloads")
 
+    def _deleted_msg(gone: int, report: dict) -> str:
+        msg = gettext("Deleted {n} downloaded videos. Lessons play from YouTube again.").format(n=gone) if gone \
+            else gettext("Lessons play from YouTube again. Your files weren't touched.")
+        if report.get("shared"):
+            msg += "\n" + gettext("{n} videos were kept, because another course uses them too.").format(n=report["shared"])
+        return msg
+
     async def downloads_delete(request: Request):
         """Delete one course's downloaded videos (only files inPace downloaded itself)."""
         c = V.get_course(request.path_params["cid"])
@@ -2835,9 +2842,9 @@ def create_app(vault: Vault) -> Starlette:
             return go("/downloads")
         if (offline.JOBS.get(c.id) or {}).get("state") == "running":
             return go("/downloads", err="Stop the downloads first.")
-        gone = offline.forget(V, c, delete_downloads=True)
-        return go("/downloads", ok=gettext("Deleted {n} downloaded videos. Lessons play from YouTube again.").format(n=gone)
-                  if gone else "Lessons play from YouTube again. Your files weren't touched.")
+        report: dict = {}
+        gone = offline.forget(V, c, delete_downloads=True, report=report)
+        return go("/downloads", ok=_deleted_msg(gone, report))
 
     async def downloads_open(request: Request):
         """Open the folder with a course's videos (on a computer)."""
@@ -2860,18 +2867,14 @@ def create_app(vault: Vault) -> Starlette:
         """Delete one downloaded video (only a file inPace downloaded itself)."""
         form = await request.form()
         cid, vid = request.path_params["cid"], str(form.get("video", ""))
-        p = offline.local_file(V, cid, vid)
-        if p and (V._meta(f"ytdl:{cid}:{vid}", "") or "") == "1":
-            try:
-                p.unlink()
-            except OSError:
-                return go("/downloads", err="inPace couldn't delete the file.")
-            offline.set_local_file(V, cid, vid, None)
+        if not offline.local_file(V, cid, vid):
+            return go("/downloads")
+        what = offline.release(V, cid, vid, delete=True)
+        if what == "deleted":
             return go("/downloads", ok="Deleted. This lesson plays from YouTube again.")
-        if p:  # your own file: inPace only stops using it
-            offline.set_local_file(V, cid, vid, None)
-            return go("/downloads", ok="Lessons play from YouTube again. Your files weren't touched.")
-        return go("/downloads")
+        if what == "shared":  # another course uses the same file: it stays for that course
+            return go("/downloads", ok="This course plays it from YouTube again. The file is kept, because another course uses it too.")
+        return go("/downloads", ok="Lessons play from YouTube again. Your files weren't touched.")
 
     async def offline_stop(request: Request):
         offline.stop(request.path_params["cid"])
@@ -3019,10 +3022,9 @@ def create_app(vault: Vault) -> Starlette:
         form = await request.form()
         if any(j.get("state") == "running" for cid, j in offline.JOBS.items() if cid == c.id):
             return go(_back_to_course(c.id), err="Stop the downloads first.")
-        gone = offline.forget(V, c, delete_downloads=form.get("delete") == "1")
-        msg = gettext("Deleted {n} downloaded videos. Lessons play from YouTube again.").format(n=gone) if gone \
-            else "Lessons play from YouTube again. Your files weren't touched."
-        return go(_back_to_course(c.id), ok=msg)
+        report: dict = {}
+        gone = offline.forget(V, c, delete_downloads=form.get("delete") == "1", report=report)
+        return go(_back_to_course(c.id), ok=_deleted_msg(gone, report))
 
     async def video_settings(request: Request):
         form = await request.form()
@@ -3727,6 +3729,8 @@ def create_app(vault: Vault) -> Starlette:
             return go(f"/courses/{cid}/remove", err="Tick the box to confirm.")
         import shutil
         shutil.rmtree(V.home / "course_history" / cid, ignore_errors=True)
+        for vid in offline.shared_videos(V, c):  # files another course uses too: kept (and moved out) for that course
+            offline.release(V, cid, vid, delete=False)
         if jid:
             V.archive_course(cid)
         else:
@@ -3979,6 +3983,7 @@ def create_app(vault: Vault) -> Starlette:
                     missing=missing,
                     media_root=V.media_root(j["course_id"]) if course else None,
                     offline=offline.status(V, course) if course and offline.course_videos(course) else None,
+                    shared_dl=offline.shared_courses(V, course) if course and offline.course_videos(course) else [],
                     qualities=offline.QUALITIES, has_ffmpeg=bool(shutil.which("ffmpeg")),
                     quality=(V._meta(f"ytdlp_quality:{course.id}", "") or V._meta("ytdlp_quality", "720") or "720") if course else "720")
 

@@ -2313,5 +2313,10 @@
  "Everything from the library is up to date.": "Kütüphaneden gelen her şey güncel.",
  "Some courses weren't updated:": "Bazı kurslar güncellenmedi:",
  "Added: open My courses": "Eklendi: Kurslarımı aç",
- "Report a problem with this course": "Bu kursla ilgili bir sorun bildir"
+ "Report a problem with this course": "Bu kursla ilgili bir sorun bildir",
+ "{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.": "Bu videoların {n} tanesini {courses} da kullanıyor. Burada silmek, onları o kurs için saklar.",
+ "also in {courses}": "{courses} içinde de",
+ "Some of these videos are also used by {courses}. Those are kept for that course.": "Bu videoların bazılarını {courses} da kullanıyor. Onlar o kurs için saklanır.",
+ "{n} videos were kept, because another course uses them too.": "Başka bir kurs da kullandığı için {n} video saklandı.",
+ "This course plays it from YouTube again. The file is kept, because another course uses it too.": "Bu kurs onu yeniden YouTube'dan oynatır. Başka bir kurs da kullandığı için dosya saklandı."
 }

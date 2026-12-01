@@ -2313,5 +2313,10 @@
  "Everything from the library is up to date.": "Всё из библиотеки актуально.",
  "Some courses weren't updated:": "Некоторые курсы не обновились:",
  "Added: open My courses": "Добавлен: открыть «Мои курсы»",
- "Report a problem with this course": "Сообщить о проблеме с курсом"
+ "Report a problem with this course": "Сообщить о проблеме с курсом",
+ "{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.": "{n} из этих видео также использует {courses}. Если удалить их здесь, они останутся для того курса.",
+ "also in {courses}": "также в {courses}",
+ "Some of these videos are also used by {courses}. Those are kept for that course.": "Некоторые из этих видео также использует {courses}. Они останутся для того курса.",
+ "{n} videos were kept, because another course uses them too.": "Оставлено видео: {n}, потому что их использует и другой курс.",
+ "This course plays it from YouTube again. The file is kept, because another course uses it too.": "Этот курс снова будет воспроизводить его с YouTube. Файл оставлен, потому что его использует и другой курс."
 }

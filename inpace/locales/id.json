@@ -2313,5 +2313,10 @@
  "Everything from the library is up to date.": "Semua dari perpustakaan sudah terbaru.",
  "Some courses weren't updated:": "Beberapa kursus tidak diperbarui:",
  "Added: open My courses": "Sudah ditambahkan: buka Kursusku",
- "Report a problem with this course": "Laporkan masalah pada kursus ini"
+ "Report a problem with this course": "Laporkan masalah pada kursus ini",
+ "{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.": "{n} video ini juga dipakai oleh {courses}. Menghapusnya di sini tetap menyimpannya untuk kursus itu.",
+ "also in {courses}": "juga di {courses}",
+ "Some of these videos are also used by {courses}. Those are kept for that course.": "Beberapa video ini juga dipakai oleh {courses}. Video itu tetap disimpan untuk kursus tersebut.",
+ "{n} videos were kept, because another course uses them too.": "{n} video tetap disimpan karena kursus lain juga memakainya.",
+ "This course plays it from YouTube again. The file is kept, because another course uses it too.": "Kursus ini memutarnya lagi dari YouTube. Filenya tetap disimpan karena kursus lain juga memakainya."
 }

@@ -160,6 +160,156 @@ def set_local_file(vault, course_id: str, vid: str, path: Path | str | None, dow
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# One file for a video that several courses use (v1.38.4)
+# ---------------------------------------------------------------------------------------------------------------
+# A video can be in two courses (the English and Arabic copies of a course, roadmaps that share an intro). It used
+# to be downloaded once for each course. Now a course uses the file another course already has, and deleting the
+# videos of one course never deletes a file another course still uses: it says so, and the file stays.
+_VID_RE = re.compile(r"^[A-Za-z0-9_-]{6,20}$")
+
+
+def _same(a, b) -> bool:
+    try:
+        return Path(a).resolve() == Path(b).resolve()
+    except OSError:
+        return str(a) == str(b)
+
+
+def _users(vault, vid: str) -> list[tuple[str, str]]:
+    """[(course id, file path)] for every course that has a file for this video."""
+    if not _VID_RE.match(vid or ""):
+        return []
+    rows = vault.db.execute("SELECT key, value FROM meta WHERE key GLOB ? AND value != ''", (f"ytfile:*:{vid}",)).fetchall()
+    out = []
+    for r in rows:
+        cid = r["key"][len("ytfile:"):-(len(vid) + 1)]
+        if cid:
+            out.append((cid, r["value"]))
+    return out
+
+
+def _all_users(vault) -> dict[str, list[tuple[str, str]]]:
+    """{video id: [(course id, file path)]} for every video file, in one question to the database."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for r in vault.db.execute("SELECT key, value FROM meta WHERE key GLOB 'ytfile:*' AND value != ''").fetchall():
+        cid, _, vid = r["key"][len("ytfile:"):].rpartition(":")
+        if cid and vid:
+            out.setdefault(vid, []).append((cid, r["value"]))
+    return out
+
+
+def shared_with(vault, course_id: str, vid: str, table: dict | None = None) -> list[str]:
+    """The other courses (ids) that use the same file as this course for this video."""
+    users = table.get(vid, []) if table is not None else _users(vault, vid)
+    mine = next((path for cid, path in users if cid == course_id), "")
+    if not mine:
+        return []
+    return [cid for cid, path in users if cid != course_id and _same(path, mine) and vault.get_course(cid) is not None]
+
+
+def file_from_other_course(vault, course_id: str, vid: str) -> Path | None:
+    """A file another course already has for this video (so this course doesn't download it again)."""
+    for cid, path in _users(vault, vid):
+        if cid == course_id or vault.get_course(cid) is None:
+            continue
+        p = local_file(vault, cid, vid)
+        if p:
+            return p
+    return None
+
+
+def shared_videos(vault, course) -> dict[str, list[str]]:
+    """{video id: [titles of the other courses that use the same file]} for this course's videos."""
+    out: dict[str, list[str]] = {}
+    table = _all_users(vault)
+    for it in course_videos(course):
+        vids = [it["id"]] if it["kind"] == "video" else [x["id"] for x in playlist_items(vault, course.id, it["id"])]
+        for vid in vids:
+            others = shared_with(vault, course.id, vid, table)
+            if others:
+                out[vid] = [vault.get_course(c).title for c in others]
+    return out
+
+
+def shared_courses(vault, course) -> list[str]:
+    """The other courses that share any of this course's video files (titles, each once)."""
+    seen: list[str] = []
+    for titles in shared_videos(vault, course).values():
+        for t in titles:
+            if t not in seen:
+                seen.append(t)
+    return seen
+
+
+def _hand_over(vault, course_id: str, vid: str, path: Path, others: list[str]) -> None:
+    """This course stops using a file other courses still use. If the file is in this course's own folder (which
+    may be deleted with the course), move it to the next course's folder and point every course to it."""
+    c = vault.get_course(course_id)
+    folders = [vault.media_dir(course_id) / "videos"]
+    if c is not None:
+        try:
+            folders.append(download_folder(vault, c))
+        except Exception:
+            pass
+    inside = False
+    for f in folders:
+        try:
+            path.resolve().relative_to(f.resolve())
+            inside = True
+        except (ValueError, OSError):
+            pass
+    if not inside:
+        return
+    nxt = vault.get_course(others[0])
+    if nxt is None:
+        return
+    try:
+        import shutil
+        target = download_folder(vault, nxt)
+        target.mkdir(parents=True, exist_ok=True)
+        new = target / path.name
+        if not new.exists():
+            shutil.move(str(path), str(new))
+        for cid in others:
+            set_local_file(vault, cid, vid, new, downloaded=(vault._meta(f"ytdl:{cid}:{vid}", "") or "") == "1")
+        try:
+            path.parent.rmdir()  # this course's folder, if nothing else is in it
+        except OSError:
+            pass
+    except Exception:
+        pass  # it stays where it is; the other courses still find it there
+
+
+def release(vault, course_id: str, vid: str, delete: bool) -> str:
+    """This course stops using its file for a video. With delete, the file is deleted if inPace downloaded it,
+    unless another course still uses it. Says what happened: "deleted", "shared" (kept for another course),
+    "kept" (your own file, or one inPace may not delete) or "none"."""
+    p = local_file(vault, course_id, vid)
+    if not p:
+        set_local_file(vault, course_id, vid, None)
+        return "none"
+    others = shared_with(vault, course_id, vid)
+    mine = (vault._meta(f"ytdl:{course_id}:{vid}", "") or "") == "1"
+    if not mine:
+        try:
+            p.resolve().relative_to((vault.media_dir(course_id) / "videos").resolve())  # an older inPace's download
+            mine = True
+        except (ValueError, OSError):
+            pass
+    set_local_file(vault, course_id, vid, None)
+    if others:
+        _hand_over(vault, course_id, vid, p, others)
+        return "shared"
+    if delete and mine:
+        try:
+            p.unlink()
+            return "deleted"
+        except OSError:
+            return "kept"
+    return "kept"
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Where downloads go
 # ---------------------------------------------------------------------------------------------------------------
 FOLDERS = ("downloads", "videos", "inpace", "custom")
@@ -411,11 +561,11 @@ def nice_size(n: int) -> str:
     return f"{max(1, round(n / 1024 ** 2))} MB"
 
 
-def forget(vault, course, delete_downloads: bool = False) -> int:
+def forget(vault, course, delete_downloads: bool = False, report: dict | None = None) -> int:
     """Stop using the files for this course. With delete_downloads, also delete the ones inPace downloaded
-    (only files inside inPace's own folder; your own folders are never touched). Returns how many were deleted."""
+    (only files inPace downloaded; your own folders are never touched). A file another course still uses is
+    never deleted: it's kept for that course (counted in report["shared"]). Returns how many were deleted."""
     gone = 0
-    inside = (vault.media_dir(course.id) / "videos").resolve()
     folders = set()
     vids = set()
     for it in course_videos(course):
@@ -425,22 +575,12 @@ def forget(vault, course, delete_downloads: bool = False) -> int:
             vids |= {v["id"] for v in playlist_items(vault, course.id, it["id"])}
     for vid in vids:
         p = local_file(vault, course.id, vid)
-        if p and delete_downloads:
-            mine = (vault._meta(f"ytdl:{course.id}:{vid}", "") or "") == "1"
-            if not mine:
-                try:
-                    p.resolve().relative_to(inside)  # downloaded by an older inPace, into its own folder
-                    mine = True
-                except (ValueError, OSError):
-                    pass
-            if mine:
-                try:
-                    p.unlink()
-                    gone += 1
-                    folders.add(p.parent)
-                except OSError:
-                    pass
-        set_local_file(vault, course.id, vid, None)
+        what = release(vault, course.id, vid, delete_downloads)
+        if what == "deleted":
+            gone += 1
+            folders.add(p.parent)
+        elif what == "shared" and report is not None:
+            report["shared"] = report.get("shared", 0) + 1
     for f in folders:  # the course's folder in Downloads goes too, if nothing else is in it
         try:
             f.rmdir()
@@ -907,6 +1047,7 @@ def _run(opener, course, job) -> None:
             opts["merge_output_format"] = "mp4"
         if on_android() and "Movies" in out_dir.parts:
             opts["nopart"] = True  # Android's Movies folder refuses files that aren't media, like "video.mp4.part"
+        there: dict = {}  # the files already in the folder, by video id (read once, on first need)
         todo: list[tuple[str, str]] = []  # (video id, title), each video once, in the order asked
         seen: set[str] = set()
 
@@ -1060,6 +1201,22 @@ def _run(opener, course, job) -> None:
                             if vid in job["queue"]:
                                 job["queue"].remove(vid)
                             continue
+                        found = _already_there(out_dir, there, vid)
+                        if found:  # copied here from another device, or saved before: use it as it is
+                            set_local_file(v, course.id, vid, found, downloaded=True)
+                            job["done"] += 1
+                            job["found"] = job.get("found", 0) + 1
+                            if vid in job["queue"]:
+                                job["queue"].remove(vid)
+                            continue
+                        other = file_from_other_course(v, course.id, vid)
+                        if other:  # another course already has it: use that file, don't download it again
+                            set_local_file(v, course.id, vid, other, downloaded=True)
+                            job["done"] += 1
+                            job["shared"] = job.get("shared", 0) + 1
+                            if vid in job["queue"]:
+                                job["queue"].remove(vid)
+                            continue
                         t = threading.Thread(target=worker, args=(vid, title), daemon=True)
                         running[vid] = t
                         t.start()
@@ -1182,6 +1339,7 @@ def overview(vault=None) -> dict:
 def on_device(vault) -> list[dict]:
     """The videos on this device, course by course: how many, how much space, and where."""
     out = []
+    table = _all_users(vault)
     for c in vault.courses():
         items = course_videos(c)
         if not items:
@@ -1203,11 +1361,35 @@ def on_device(vault) -> list[dict]:
                 n = 0
             size += n
             mine += (vault._meta(f"ytdl:{c.id}:{vid}", "") or "") == "1"
-            files.append({"id": vid, "title": title, "path": str(p), "size": n})
+            others = shared_with(vault, c.id, vid, table)
+            files.append({"id": vid, "title": title, "path": str(p), "size": n,
+                          "shared": [vault.get_course(x).title for x in others]})
         if files:
+            shared = []
+            for f in files:
+                shared += [t for t in f["shared"] if t not in shared]
             out.append({"course": c, "files": files, "size": size, "count": len(files), "total": len(vids),
+                        "shared": shared, "shared_n": sum(1 for f in files if f["shared"]),
                         "downloaded": mine, "folder": str(Path(files[0]["path"]).parent)})
     return out
+
+
+_ID_IN_NAME = re.compile(r"\[([A-Za-z0-9_-]{6,20})\]\.[A-Za-z0-9]{2,4}$")
+
+
+def _already_there(folder: Path, there: dict, vid: str) -> Path | None:
+    """A finished video file for this video already in the download folder: inPace names its downloads
+    "<title> [<video id>].mp4", so files copied from another device (or saved before) are found by that id."""
+    if "files" not in there:
+        there["files"] = {}
+        try:
+            for e in os.scandir(folder):
+                m = _ID_IN_NAME.search(e.name)
+                if m and e.is_file() and Path(e.name).suffix.lower() in VIDEO_EXT and e.stat().st_size > 0:
+                    there["files"][m.group(1)] = Path(e.path)
+        except OSError:
+            pass
+    return there["files"].get(vid)
 
 
 def _clean_partial(folder) -> None:

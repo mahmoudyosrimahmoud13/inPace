@@ -740,5 +740,10 @@
  "Everything from the library is up to date.": "ทุกอย่างจากคลังเป็นปัจจุบันแล้ว",
  "Some courses weren't updated:": "บางคอร์สไม่ได้อัปเดต:",
  "Added: open My courses": "เพิ่มแล้ว: เปิดคอร์สของฉัน",
- "Report a problem with this course": "รายงานปัญหาของคอร์สนี้"
+ "Report a problem with this course": "รายงานปัญหาของคอร์สนี้",
+ "{n} of these videos are also used by {courses}. Deleting them here keeps them for that course.": "วิดีโอ {n} รายการนี้ใช้ใน {courses} ด้วย การลบที่นี่จะยังเก็บไว้ให้คอร์สนั้น",
+ "also in {courses}": "อยู่ใน {courses} ด้วย",
+ "Some of these videos are also used by {courses}. Those are kept for that course.": "วิดีโอบางรายการนี้ใช้ใน {courses} ด้วย จะยังเก็บไว้ให้คอร์สนั้น",
+ "{n} videos were kept, because another course uses them too.": "เก็บวิดีโอไว้ {n} รายการ เพราะคอร์สอื่นใช้ด้วย",
+ "This course plays it from YouTube again. The file is kept, because another course uses it too.": "คอร์สนี้จะเล่นจาก YouTube อีกครั้ง ไฟล์ยังเก็บไว้ เพราะคอร์สอื่นใช้ด้วย"
 }
