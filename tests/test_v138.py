@@ -74,6 +74,23 @@ def test_a_direct_commit_also_moves_the_counter(tmp_path):
     assert vault_mod._GEN[0] > before
 
 
+def test_a_write_while_loading_settings_does_not_hide_a_saved_value(tmp_path):
+    reader = Vault(tmp_path / "vault")
+    writer = Vault(reader.home)
+    key = "ytdlp_quality:devops"
+    writer._set_meta(key, "480")
+
+    def save_download_status(query):
+        if "WHERE length(value) > 4096" in query:
+            writer._set_meta("download_status", "running")
+
+    reader.db.set_trace_callback(save_download_status)
+    try:
+        assert reader._meta(key) == "480"
+    finally:
+        reader.db.set_trace_callback(None)
+
+
 def test_the_database_uses_a_write_ahead_log_and_backups_still_restore(tmp_path):
     v, c = client(tmp_path, "Mona")
     assert v.db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"

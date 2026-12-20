@@ -57,6 +57,49 @@ def test_a_video_in_two_courses_is_downloaded_once(tmp_path, home, monkeypatch):
     offline.JOBS.clear()
 
 
+def test_reusing_a_linked_video_preserves_the_original(tmp_path, home, monkeypatch):
+    monkeypatch.setattr(offline, "free_space", lambda folder: 500 * 1024 ** 3)
+    v, c = app(tmp_path)
+    a, b = _two_courses(v, c)
+    _tool(v)
+    vid = "X48VuDVv0do"
+    original = tmp_path / "my videos" / f"Kubernetes basics [{vid}].mp4"
+    original.parent.mkdir()
+    original.write_bytes(b"my original video")
+    c.post(f"/courses/{a.id}/offline/save", data={"folder": str(original.parent), f"file:{vid}": str(original)})
+    assert offline.local_file(v, a.id, vid) == original
+
+    c.post(f"/courses/{b.id}/offline/download", data={"quality": "480"})
+    assert wait_for(b.id).get("shared") == 1
+    assert offline.local_file(v, b.id, vid) == original
+    c.post(f"/courses/{a.id}/offline/forget")
+    assert offline.local_file(v, a.id, vid) is None
+    c.post(f"/downloads/delete-file/{b.id}", data={"video": vid})
+
+    assert offline.local_file(v, b.id, vid) is None
+    assert original.read_bytes() == b"my original video"
+
+
+def test_unlinking_an_older_shared_video_preserves_the_manual_copy(tmp_path, home):
+    v, c = app(tmp_path)
+    a, b = _two_courses(v, c)
+    vid = "X48VuDVv0do"
+    original = offline.download_folder(v, a) / f"Kubernetes basics [{vid}].mp4"
+    original.parent.mkdir(parents=True)
+    original.write_bytes(b"my original video")
+    v._set_meta(f"ytfile:{a.id}:{vid}", str(original))
+    v._set_meta(f"ytdl:{a.id}:{vid}", "")  # Manually linked in v1.38.4.
+    offline.set_local_file(v, b.id, vid, original, downloaded=True)  # The older reuse path marked this as a download.
+
+    c.post(f"/courses/{a.id}/offline/forget")
+    assert offline.local_file(v, a.id, vid) is None
+    assert offline.local_file(v, b.id, vid) == original
+    c.post(f"/downloads/delete-file/{b.id}", data={"video": vid})
+
+    assert offline.local_file(v, b.id, vid) is None
+    assert original.read_bytes() == b"my original video"
+
+
 def test_deleting_one_shared_file_keeps_it(tmp_path, home):
     v, c = app(tmp_path)
     a, b = _two_courses(v, c)

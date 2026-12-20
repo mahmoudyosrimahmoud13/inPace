@@ -207,14 +207,26 @@ def shared_with(vault, course_id: str, vid: str, table: dict | None = None) -> l
     return [cid for cid, path in users if cid != course_id and _same(path, mine) and vault.get_course(cid) is not None]
 
 
-def file_from_other_course(vault, course_id: str, vid: str) -> Path | None:
-    """A file another course already has for this video (so this course doesn't download it again)."""
+def _is_downloaded(vault, course_id: str, vid: str, path: Path) -> bool:
+    marker = vault._meta(f"ytdl:{course_id}:{vid}")
+    if marker is not None:
+        return marker == "1"
+    try:
+        # Older downloads in the app's media folder have no ownership marker.
+        path.resolve().relative_to((vault.media_dir(course_id) / "videos").resolve())
+    except (ValueError, OSError):
+        return False
+    return True
+
+
+def file_from_other_course(vault, course_id: str, vid: str) -> tuple[Path, bool] | None:
+    """A file another course already has for this video and whether inPace downloaded it."""
     for cid, path in _users(vault, vid):
         if cid == course_id or vault.get_course(cid) is None:
             continue
         p = local_file(vault, cid, vid)
         if p:
-            return p
+            return p, _is_downloaded(vault, cid, vid, p)
     return None
 
 
@@ -271,7 +283,7 @@ def _hand_over(vault, course_id: str, vid: str, path: Path, others: list[str]) -
         if not new.exists():
             shutil.move(str(path), str(new))
         for cid in others:
-            set_local_file(vault, cid, vid, new, downloaded=(vault._meta(f"ytdl:{cid}:{vid}", "") or "") == "1")
+            set_local_file(vault, cid, vid, new, downloaded=True)
         try:
             path.parent.rmdir()  # this course's folder, if nothing else is in it
         except OSError:
@@ -289,17 +301,17 @@ def release(vault, course_id: str, vid: str, delete: bool) -> str:
         set_local_file(vault, course_id, vid, None)
         return "none"
     others = shared_with(vault, course_id, vid)
-    mine = (vault._meta(f"ytdl:{course_id}:{vid}", "") or "") == "1"
-    if not mine:
-        try:
-            p.resolve().relative_to((vault.media_dir(course_id) / "videos").resolve())  # an older inPace's download
-            mine = True
-        except (ValueError, OSError):
-            pass
-    set_local_file(vault, course_id, vid, None)
+    mine = _is_downloaded(vault, course_id, vid, p)
     if others:
-        _hand_over(vault, course_id, vid, p, others)
+        if mine and all(_is_downloaded(vault, cid, vid, p) for cid in others):
+            _hand_over(vault, course_id, vid, p, others)
+        else:
+            # v1.38.4 could mark a reused, manually linked file as a download.
+            for cid in others:
+                vault._set_meta(f"ytdl:{cid}:{vid}", "")
+        set_local_file(vault, course_id, vid, None)
         return "shared"
+    set_local_file(vault, course_id, vid, None)
     if delete and mine:
         try:
             p.unlink()
@@ -1211,7 +1223,8 @@ def _run(opener, course, job) -> None:
                             continue
                         other = file_from_other_course(v, course.id, vid)
                         if other:  # another course already has it: use that file, don't download it again
-                            set_local_file(v, course.id, vid, other, downloaded=True)
+                            path, downloaded = other
+                            set_local_file(v, course.id, vid, path, downloaded=downloaded)
                             job["done"] += 1
                             job["shared"] = job.get("shared", 0) + 1
                             if vid in job["queue"]:

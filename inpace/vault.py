@@ -211,20 +211,22 @@ class Vault:
         if not self._live(whole):
             gen, now = _GEN[0], time.monotonic()
             rows = self.db.execute("SELECT key, value FROM meta WHERE length(value) <= 4096").fetchall()
-            for r in rows:
-                self._meta_cache[r["key"]] = (gen, now, r["value"])
             long = {r["key"] for r in self.db.execute("SELECT key FROM meta WHERE length(value) > 4096")}
-            self._meta_cache["\0all"] = (gen, now, long)
-            whole = self._meta_cache["\0all"]
-            hit = self._meta_cache.get(key)
-            if self._live(hit):
-                return hit[2] if hit[2] is not None else default
-        if key not in whole[2]:  # not a long one, so not there at all
+            whole = (gen, now, long)
+            snapshot = {r["key"]: (gen, now, r["value"]) for r in rows}
+            snapshot["\0all"] = whole
+            self._meta_cache.update(snapshot)
+        hit = self._meta_cache.get(key)
+        if self._live(hit):
+            return hit[2] if hit[2] is not None else default
+        if key not in whole[2] and self._meta_cache.get("\0all") is whole and self._live(whole):
             self._meta_cache[key] = (whole[0], whole[1], None)
             return default
+        # A write during the bulk read invalidates its evidence that a setting is missing.
+        gen, now = _GEN[0], time.monotonic()
         row = self.db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
         value = row["value"] if row else None
-        self._meta_cache[key] = (_GEN[0], time.monotonic(), value)
+        self._meta_cache[key] = (gen, now, value)
         return value if value is not None else default
 
     def _set_meta(self, key: str, value: str) -> None:
